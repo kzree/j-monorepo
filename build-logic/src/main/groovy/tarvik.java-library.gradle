@@ -1,0 +1,5 @@
+// Shared library under libs/: a plain jar, no Spring Boot plugin. Spring versions still come from the Boot BOM.
+plugins {
+  id 'tarvik.java-conventions'
+  id 'java-library'
+}
