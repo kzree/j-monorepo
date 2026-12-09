@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${CI_PROJECT_NAME}
+  namespace: ${NAMESPACE}
+  labels:
+    app: ${CI_PROJECT_NAME}
+    projectCI: ${CI_PROJECT_NAME}
+    namespaceCI: ${NAMESPACE}
+    servicecode: ${CMDB_SERVICE_CODE}
+    environment: ${ENVIRONMENT}
+spec:
+  replicas: ${REPLICAS}
+  revisionHistoryLimit: 3
+  minReadySeconds: 10
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: ${CI_PROJECT_NAME}
+      environment: ${ENVIRONMENT}
+  template:
+    metadata:
+      annotations:
+        elastic.co/namespace: ${ELASTIC_LOG}
+      labels:
+        app: ${CI_PROJECT_NAME}
+        projectCI: ${CI_PROJECT_NAME}
+        namespaceCI: ${NAMESPACE}
+        environment: ${ENVIRONMENT}
+        servicecode: ${CMDB_SERVICE_CODE}
+    spec:
+      securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
+        runAsNonRoot: true
+      serviceAccountName: ttjaet
+      containers:
+        - name: ${CI_PROJECT_NAME}
+          image: ${HARBOR_REGISTRY}/${CMDB_CODE}/${CI_PROJECT_NAME}:${CI_COMMIT_REF_SLUG}-$CI_COMMIT_SHORT_SHA
+          env:
+            - name: SERVER_PORT
+              value: "${SERVER_PORT}"
+            - name: SPRING_PROFILES_ACTIVE
+              value: "${SPRING_PROFILES_ACTIVE}"
+            - name: JAVA_TOOL_OPTIONS
+              value: >-
+                -XX:MaxRAMPercentage=50.0
+                -XX:+ExitOnOutOfMemoryError
+          imagePullPolicy: Always
+          resources:
+            requests:
+              memory: ${MEMORY_REQUEST}
+              cpu: ${CPU_REQUEST}
+            limits:
+              memory: ${MEMORY_LIMIT}
+              cpu: ${CPU_LIMIT}
+          ports:
+            - containerPort: 8080
+              name: http

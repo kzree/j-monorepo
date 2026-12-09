@@ -1,0 +1,49 @@
+# Monorepo pipeline. Each service and lib only runs when its files (or a lib it uses) change.
+# A tag <name>@<version>, e.g. permits@1.2.0, runs the release pipeline for that one service.
+# See README.md "CI" for how to add a service or lib.
+
+default:
+  artifacts:
+    expire_in: 1 week
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages:
+  - verify
+  - check_release
+  - package
+  - database
+  - deploy
+  - debug
+
+include:
+  - project: 'automaat/keskteenused/gitlab_stages/using_include'
+    ref: main
+    file:
+      - 'kemit-ci/bom.yml'
+      - 'kemit-ci/container_scan.yml'
+      - 'kemit-ci/sonar.yml'
+      - 'kemit-ci/build_dockerfile_analyze.yml'
+      - 'kemit-ci/package.yml'
+      - 'kemit-ci/liquibase.yml'
+      - 'kemit-ci/deploy_without_ingress.yml'
+      - 'kemit-ci/show_logs.yml'
+
+  - local: 'ci/gradle.yml'
+
+  # lib_paths: every lib the project uses, also through other libs. `./gradlew verifyCiLibs` fails if one is missing.
+
+  # Libraries
+  - local: 'ci/lib.yml'
+    inputs:
+      name: common
+
+  # Services. Add 'ci/service-database.yml' with the same name for a service with a Liquibase changelog.
+  - local: 'ci/service.yml'
+    inputs:
+      name: permits
+      lib_paths: ['libs/common/**/*']
