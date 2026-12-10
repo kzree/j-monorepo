@@ -28,6 +28,9 @@ Any folder under `libs/` or `services/` with a `build.gradle` is picked up autom
 (Postgres, permits on port 5460), applies the Liquibase changelog and connects. The database keeps running after you
 stop the app: `docker compose -f services/<name>/compose.yaml down` stops it, add `-v` to also wipe the data.
 
+API docs: http://localhost:8080/swagger-ui.html. Deployed, they are off until `SPRINGDOC_API_DOCS_ENABLED` and
+`SPRINGDOC_SWAGGER_UI_ENABLED` are `true`. Every endpoint needs `@Operation(summary = "...")`; `ArchitectureTest` checks it.
+
 ## Database
 
 Each service has its own database, with a schema named like it (`permits_service`). Changes are Liquibase formatted
@@ -156,3 +159,26 @@ Required in CI, besides the secrets: what the manifests use, checked by `ci/veri
 
 The database job (Liquibase) reads the `DB_*` variables directly, with no `application.yml` defaults, and always uses
 port 5432. It fails at the start if one is missing.
+
+## Logging and tracing
+
+Every service gets tracing from the `tarvik.spring-boot-service` plugin and request logging from `libs/web`. Copy the
+`management.tracing`, `management.opentelemetry`, `management.otlp`, `management.logging` and `logging` blocks of
+`services/permits/src/main/resources/application.yml`. Without `management.logging`, logs are also sent over OTLP to
+`localhost:4318`, which fails.
+
+- **Trace ids:** every request continues the caller's W3C `traceparent` (or starts a trace) and every log line carries
+  its trace and span id.
+- **Logs:** ECS JSON on stdout when deployed. Plain text in the `local` and `test` profiles.
+- **Request log:** method, path and query of each request, off by default. Set `LOGGING_LEVEL_REQUEST=DEBUG` to turn it on.
+- **Export to the OTel collector:** off by default. Usually set once per environment (scope `*/<env>`):
+
+| Variable | Value |
+|---|---|
+| `MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED` | `true` |
+| `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` | collector traces URL |
+| `MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED` | `true` |
+| `MANAGEMENT_OTLP_METRICS_EXPORT_URL` | collector metrics URL |
+
+Do not set `management.tracing.export.enabled` to false: besides export, it stops services from reading the caller's
+`traceparent`, so every request starts a new trace.
