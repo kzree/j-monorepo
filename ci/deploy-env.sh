@@ -27,7 +27,7 @@ write_config_secret() {
 
     if [[ -n "$value" ]]; then
       set_by_ci+=("$name")
-      secret_entries+=("$name: $(base64_encode "$value")")
+      secret_entries+=("$name: \"$(base64_encode "$value")\"")
     elif has_default "$name"; then
       using_default+=("$name")
     else
@@ -61,7 +61,8 @@ has_default() {
   ! config_lines | grep -qF "\${$1}"
 }
 
-# Secret data must be base64. It also keeps values with $ or quotes safe from envsubst and YAML.
+# Secret data must be base64. It also keeps values with $ or quotes safe from envsubst and YAML. The caller quotes
+# the result: base64 can be all digits (e.g. 5467), which YAML would read as a number.
 base64_encode() {
   printf '%s' "$1" | base64 | tr -d '\n'
 }

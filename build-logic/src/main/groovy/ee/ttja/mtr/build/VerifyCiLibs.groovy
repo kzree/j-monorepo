@@ -52,7 +52,11 @@ abstract class VerifyCiLibs extends DefaultTask {
 
   /** Reads `- local: ci/service.yml` / `ci/lib.yml` includes: their name input and the libs in their lib_paths. */
   private static Map<String, List<String>> parseIncludes(String ciYaml) {
-    def withoutComments = ciYaml.readLines().findAll { !it.trim().startsWith('#') }.join('\n')
+    // Drops comment lines and trailing comments (a # after whitespace), e.g. - local: 'ci/service.yml'  # or ci/lib.yml
+    def withoutComments = ciYaml.readLines()
+      .findAll { !it.trim().startsWith('#') }
+      .collect { it.replaceAll(/\s+#.*$/, '') }
+      .join('\n')
     Map<String, List<String>> result = [:]
     withoutComments.split(/(?m)^\s*- local:\s*/).drop(1).each { block ->
       def template = block.readLines().first().trim().replaceAll(/['"]/, '')
