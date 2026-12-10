@@ -49,7 +49,7 @@ Any folder under `libs/` or `services/` with a `build.gradle` is picked up autom
 Each service is released with its own tag: `<name>@<version>`, e.g. `permits@1.0.0`.
 On that tag CI builds `services/permits` as version `1.0.0`. Other builds get the commit SHA, or `UNTAGGED-<date>` locally.
 
-## Conventions (from nba-service)
+## Conventions
 
 Java 25, Spring Boot 4.1, Lombok, JUnit 5 with the Mockito agent, checkstyle, spotbugs (MAX effort, LOW threshold),
 jacoco with 80% line and branch coverage (bundle and `*Service` classes). `*Application` and `*MapperImpl` classes are

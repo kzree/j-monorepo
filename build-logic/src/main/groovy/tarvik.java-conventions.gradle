@@ -1,5 +1,4 @@
 // Base rules for every project in the repo: Java 25, Spring Boot BOM, Lombok, tests, checkstyle, spotbugs, jacoco.
-// Taken from nba-service/build.gradle.
 import com.github.spotbugs.snom.Confidence
 import com.github.spotbugs.snom.Effort
 import org.springframework.boot.gradle.plugin.SpringBootPlugin
