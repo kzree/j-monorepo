@@ -7,7 +7,7 @@ spec:
     lib_paths:
       type: array
       default: ['libs/.none']
-      description: 'Change paths of every lib the service uses, e.g. [libs/common/**/*]. Checked by ./gradlew verifyCiLibs.'
+      description: 'Change paths of every lib the service uses, e.g. [libs/web/**/*]. Checked by ./gradlew verifyCiLibs.'
 ---
 '$[[ inputs.name ]]':
   stage: projects

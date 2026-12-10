@@ -1,4 +1,4 @@
-package ee.ttja.mtr.common.web;
+package ee.ttja.mtr.web;
 
 /**
  * URL prefixes shared by TARVIK services.

@@ -21,9 +21,6 @@ include:
   # Libraries
   - local: 'ci/trigger-lib.yml'
     inputs:
-      name: common
-  - local: 'ci/trigger-lib.yml'
-    inputs:
       name: test-support
   - local: 'ci/trigger-lib.yml'
     inputs:
@@ -33,7 +30,7 @@ include:
   - local: 'ci/trigger-service.yml'
     inputs:
       name: permits
-      lib_paths: ['libs/common/**/*', 'libs/test-support/**/*', 'libs/web/**/*']
+      lib_paths: ['libs/test-support/**/*', 'libs/web/**/*']
 
 # Fails when a service or lib in Gradle has no trigger above, or its lib_paths miss a lib it uses.
 verify_ci_libs:
