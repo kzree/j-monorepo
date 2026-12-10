@@ -1,8 +1,9 @@
-# All jobs for one Spring Boot service under services/<name>.
+# Child pipeline of one Spring Boot service under services/<name>. Started by ci/trigger-service.yml, which already
+# checked that something the service is built from changed.
 #
-#   merge request -> build, test, sonar                                      (if the service, a lib it uses or the build changed)
-#   main          -> + image scan, SBOM, package, deploy to dev               (same condition)
-#   <name>@x.y.z  -> build, test, package, manual deploy to test/prelive/live (this service only)
+#   merge request -> build, test, sonar
+#   main          -> + image scan, SBOM, package, deploy to dev
+#   <name>@x.y.z  -> build, test, package, manual deploy to test/prelive/live
 #
 # The shared kemit-ci templates assume one service per repo: they use CI_PROJECT_NAME as the image, deployment and
 # Sonar name, and run from the repo root. So every job here sets CI_PROJECT_NAME to <name>-service and works in
@@ -11,58 +12,57 @@ spec:
   inputs:
     name:
       description: 'Folder under services/, e.g. permits. Image, deployment and Sonar project are named <name>-service.'
-    lib_paths:
-      type: array
-      default: ['libs/.none']
-      description: 'Change paths of every lib the service uses, e.g. [libs/common/**/*]. Checked by ./gradlew verifyCiLibs.'
 ---
-# Name and runner shared by this service's jobs.
-'.$[[ inputs.name ]]:service':
+stages:
+  - check_release
+  - package
+  - database
+  - deploy
+  - debug
+
+include:
+  - project: 'automaat/keskteenused/gitlab_stages/using_include'
+    ref: main
+    file:
+      - 'kemit-ci/bom.yml'
+      - 'kemit-ci/container_scan.yml'
+      - 'kemit-ci/sonar.yml'
+      - 'kemit-ci/build_dockerfile_analyze.yml'
+      - 'kemit-ci/package.yml'
+      - 'kemit-ci/liquibase.yml'
+      - 'kemit-ci/deploy_without_ingress_with_secrets.yml'
+      - 'kemit-ci/show_logs.yml'
+  - local: 'ci/gradle.yml'
+
+.service:
   tags: [performance]
   variables:
     CI_PROJECT_NAME: '$[[ inputs.name ]]-service'
     SERVICE_DIR: services/$[[ inputs.name ]]
 
-'.$[[ inputs.name ]]:rules':
-  # This service's release tag.
+# In a child pipeline CI_PIPELINE_SOURCE is always parent_pipeline; the merge request variables are passed down.
+# Manual jobs are optional (allow_failure), so a pipeline is green without deploying everywhere.
+.rules:
   tag:
-    - if: $CI_COMMIT_TAG =~ /^$[[ inputs.name ]]@/
+    - if: $CI_COMMIT_TAG
   tag_manual:
-    - if: $CI_COMMIT_TAG =~ /^$[[ inputs.name ]]@/
+    - if: $CI_COMMIT_TAG
       when: manual
-  # Merge request or main, and something this service is built from changed.
-  changed:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: &own_paths
-        - services/$[[ inputs.name ]]/**/*
-        - build-logic/**/*
-        - gradle/**/*
-        - config/**/*
-        - ci/**/*
-        - settings.gradle
-        - build.gradle
-        - gradle.properties
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: $[[ inputs.lib_paths ]]
-  # Same, on main only.
-  main_changed:
+      allow_failure: true
+  merge_request_or_main:
+    - if: $CI_MERGE_REQUEST_IID || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  main:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: *own_paths
+  main_manual:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: $[[ inputs.lib_paths ]]
-  main_changed_manual:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: *own_paths
       when: manual
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: $[[ inputs.lib_paths ]]
-      when: manual
+      allow_failure: true
 
 ### check_release
 
-'$[[ inputs.name ]]:build':
+build:
   stage: check_release
-  extends: [.gradle, '.$[[ inputs.name ]]:service']
+  extends: [.gradle, .service]
   needs: []
   script:
     - ./gradlew --build-cache :services:$[[ inputs.name ]]:build -x test -x check
@@ -70,13 +70,13 @@ spec:
     paths: [./]
     exclude: [.gradle-home/**/*]
   rules:
-    - !reference ['.$[[ inputs.name ]]:rules', tag]
-    - !reference ['.$[[ inputs.name ]]:rules', changed]
+    - !reference [.rules, tag]
+    - !reference [.rules, merge_request_or_main]
 
-'$[[ inputs.name ]]:test':
+test:
   stage: check_release
-  extends: [.gradle, '.$[[ inputs.name ]]:service']
-  needs: ['$[[ inputs.name ]]:build']
+  extends: [.gradle, .service]
+  needs: [build]
   script:
     - unset SPRING_PROFILES_ACTIVE
     - ./gradlew --build-cache :services:$[[ inputs.name ]]:check
@@ -91,125 +91,125 @@ spec:
         coverage_format: jacoco
         path: services/$[[ inputs.name ]]/build/reports/jacoco/test/jacocoTestReport.xml
   rules:
-    - !reference ['.$[[ inputs.name ]]:rules', tag]
-    - !reference ['.$[[ inputs.name ]]:rules', changed]
+    - !reference [.rules, tag]
+    - !reference [.rules, merge_request_or_main]
 
-'$[[ inputs.name ]]:sonarqube':
+sonarqube:
   stage: check_release
-  extends: [.sonar, '.$[[ inputs.name ]]:service']
-  needs: ['$[[ inputs.name ]]:build', '$[[ inputs.name ]]:test']
+  extends: [.sonar, .service]
+  needs: [build, test]
   before_script:
     - cd $SERVICE_DIR
   variables:
     SONAR_ADDITIONAL_OPTS: '-Dsonar.java.binaries=build/classes -Dsonar.sources=src/main -Dsonar.tests=src/test -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml -Dsonar.exclusions=src/main/resources/application-helmes-dev*.yml -Dsonar.qualitygate.wait=true'
-  rules: !reference ['.$[[ inputs.name ]]:rules', changed]
+  rules: !reference [.rules, merge_request_or_main]
 
-'$[[ inputs.name ]]:build_dockerfile':
+build_dockerfile:
   stage: check_release
-  extends: [.build_dockerfile_analyze, '.$[[ inputs.name ]]:service']
-  needs: ['$[[ inputs.name ]]:build']
+  extends: [.build_dockerfile_analyze, .service]
+  needs: [build]
   before_script:
     - cd $SERVICE_DIR
   variables:
     DOCKER_REGISTRY: 'harbor.sise.envir.ee/dockerhub/library/'
     DOCKERFILE_PATH: 'Dockerfile'
-  rules: !reference ['.$[[ inputs.name ]]:rules', main_changed]
+  rules: !reference [.rules, main]
 
-'$[[ inputs.name ]]:syft':
+syft:
   stage: check_release
-  extends: [.syft, '.$[[ inputs.name ]]:service']
-  needs: ['$[[ inputs.name ]]:build']
+  extends: [.syft, .service]
+  needs: [build]
   before_script:
     - cd $SERVICE_DIR
   artifacts:
     paths: [services/$[[ inputs.name ]]/sbom.json]
-  rules: !reference ['.$[[ inputs.name ]]:rules', main_changed]
+  rules: !reference [.rules, main]
 
-'$[[ inputs.name ]]:container_scan':
+container_scan:
   stage: check_release
-  extends: [.cont_vuln, '.$[[ inputs.name ]]:service']
-  needs: ['$[[ inputs.name ]]:build_dockerfile']
+  extends: [.cont_vuln, .service]
+  needs: [build_dockerfile]
   before_script:
     - cd $SERVICE_DIR
   artifacts:
     paths: [services/$[[ inputs.name ]]/cont_vuln.json]
-  rules: !reference ['.$[[ inputs.name ]]:rules', main_changed]
+  rules: !reference [.rules, main]
 
-'$[[ inputs.name ]]:send_to_analyze':
+send_to_analyze:
   stage: check_release
-  extends: [.send_to_analyze, '.$[[ inputs.name ]]:service']
-  needs: ['$[[ inputs.name ]]:syft', '$[[ inputs.name ]]:container_scan']
+  extends: [.send_to_analyze, .service]
+  needs: [syft, container_scan]
   before_script:
     - cd $SERVICE_DIR
-  rules: !reference ['.$[[ inputs.name ]]:rules', main_changed]
+  rules: !reference [.rules, main]
 
 ### package
 
-'$[[ inputs.name ]]:package':
+package:
   stage: package
-  extends: [.package, '.$[[ inputs.name ]]:service']
-  needs: ['$[[ inputs.name ]]:build', '$[[ inputs.name ]]:test']
+  extends: [.package, .service]
+  needs: [build, test]
   before_script:
     - cd $SERVICE_DIR
   rules:
-    - !reference ['.$[[ inputs.name ]]:rules', tag]
-    - !reference ['.$[[ inputs.name ]]:rules', main_changed]
+    - !reference [.rules, tag]
+    - !reference [.rules, main]
 
 ### deploy
 # Manifests use ENVIRONMENT (dev, test, ...) for labels: the GitLab environment name contains a '/', which
 # Kubernetes label values do not allow. ci/deploy-env.sh turns the CI variables into the app's config Secret;
 # see README "Configuration".
 
-'.$[[ inputs.name ]]:deploy':
+.deploy:
   stage: deploy
-  extends: [.deploy_without_ingress_with_secrets, '.$[[ inputs.name ]]:service']
+  extends: [.deploy_without_ingress_with_secrets, .service]
   before_script:
     - cd $SERVICE_DIR
     - bash $CI_PROJECT_DIR/ci/deploy-env.sh
     - !reference [.deploy_without_ingress_with_secrets, before_script]
   tags: [kemit-apps-test-1]
 
-'$[[ inputs.name ]]:deploy_dev':
-  extends: '.$[[ inputs.name ]]:deploy'
+deploy_dev:
+  extends: .deploy
   environment:
     name: '$[[ inputs.name ]]-service/dev'
     deployment_tier: development
   variables:
     ENVIRONMENT: dev
   needs:
-    - '$[[ inputs.name ]]:package'
-    - job: '$[[ inputs.name ]]:database_dev'
+    - package
+    - job: database_dev
       optional: true
-  rules: !reference ['.$[[ inputs.name ]]:rules', main_changed]
+  rules: !reference [.rules, main]
 
-'$[[ inputs.name ]]:deploy_test':
-  extends: '.$[[ inputs.name ]]:deploy'
+deploy_test:
+  extends: .deploy
   environment:
     name: '$[[ inputs.name ]]-service/test'
     deployment_tier: testing
   variables:
     ENVIRONMENT: test
   needs:
-    - '$[[ inputs.name ]]:package'
-    - job: '$[[ inputs.name ]]:database_test'
+    - package
+    - job: database_test
       optional: true
-  rules: !reference ['.$[[ inputs.name ]]:rules', tag_manual]
+  rules: !reference [.rules, tag_manual]
 
-'$[[ inputs.name ]]:deploy_prelive':
-  extends: '.$[[ inputs.name ]]:deploy'
+deploy_prelive:
+  extends: .deploy
   environment:
     name: '$[[ inputs.name ]]-service/prelive'
     deployment_tier: staging
   variables:
     ENVIRONMENT: prelive
   needs:
-    - '$[[ inputs.name ]]:package'
-    - job: '$[[ inputs.name ]]:database_prelive'
+    - package
+    - job: database_prelive
       optional: true
-  rules: !reference ['.$[[ inputs.name ]]:rules', tag_manual]
+  rules: !reference [.rules, tag_manual]
 
-'$[[ inputs.name ]]:deploy_live':
-  extends: '.$[[ inputs.name ]]:deploy'
+deploy_live:
+  extends: .deploy
   tags: [kemit-apps-live-1]
   environment:
     name: '$[[ inputs.name ]]-service/live'
@@ -217,44 +217,44 @@ spec:
   variables:
     ENVIRONMENT: live
   needs:
-    - '$[[ inputs.name ]]:package'
-    - job: '$[[ inputs.name ]]:database_live'
+    - package
+    - job: database_live
       optional: true
-  rules: !reference ['.$[[ inputs.name ]]:rules', tag_manual]
+  rules: !reference [.rules, tag_manual]
 
 ### debug
 
-'.$[[ inputs.name ]]:show_logs':
+.show_logs_job:
   stage: debug
-  extends: [.show_logs, '.$[[ inputs.name ]]:service']
+  extends: [.show_logs, .service]
   tags: [kemit-apps-test-1]
   needs: []
 
-'$[[ inputs.name ]]:show_logs_dev':
-  extends: '.$[[ inputs.name ]]:show_logs'
+show_logs_dev:
+  extends: .show_logs_job
   environment:
     name: '$[[ inputs.name ]]-service/dev'
     action: access
-  rules: !reference ['.$[[ inputs.name ]]:rules', main_changed_manual]
+  rules: !reference [.rules, main_manual]
 
-'$[[ inputs.name ]]:show_logs_test':
-  extends: '.$[[ inputs.name ]]:show_logs'
+show_logs_test:
+  extends: .show_logs_job
   environment:
     name: '$[[ inputs.name ]]-service/test'
     action: access
-  rules: !reference ['.$[[ inputs.name ]]:rules', tag_manual]
+  rules: !reference [.rules, tag_manual]
 
-'$[[ inputs.name ]]:show_logs_prelive':
-  extends: '.$[[ inputs.name ]]:show_logs'
+show_logs_prelive:
+  extends: .show_logs_job
   environment:
     name: '$[[ inputs.name ]]-service/prelive'
     action: access
-  rules: !reference ['.$[[ inputs.name ]]:rules', tag_manual]
+  rules: !reference [.rules, tag_manual]
 
-'$[[ inputs.name ]]:show_logs_live':
-  extends: '.$[[ inputs.name ]]:show_logs'
+show_logs_live:
+  extends: .show_logs_job
   tags: [kemit-apps-live-1]
   environment:
     name: '$[[ inputs.name ]]-service/live'
     action: access
-  rules: !reference ['.$[[ inputs.name ]]:rules', tag_manual]
+  rules: !reference [.rules, tag_manual]

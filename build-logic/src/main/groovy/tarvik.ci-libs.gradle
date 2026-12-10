@@ -8,7 +8,7 @@ plugins {
 
 def verifyCiLibs = tasks.register('verifyCiLibs', VerifyCiLibs) {
   group = 'verification'
-  description = 'Checks that .gitlab-ci.yml has an include for every service and lib, listing every lib it uses.'
+  description = 'Checks that every service and lib has its CI trigger, child pipeline and lib_paths.'
   ciFile = layout.projectDirectory.file('.gitlab-ci.yml')
 }
 

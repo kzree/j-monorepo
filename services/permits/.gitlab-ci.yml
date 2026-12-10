@@ -1,0 +1,4 @@
+include:
+  - local: 'ci/service.yml'
+    inputs:
+      name: permits

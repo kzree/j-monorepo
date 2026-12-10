@@ -1,35 +1,27 @@
-# Build, test and Sonar for one library under libs/. Libraries are not released or deployed.
+# Child pipeline of one library under libs/<name>: build, test and Sonar. Started by ci/trigger-lib.yml.
 spec:
   inputs:
     name:
       description: 'Folder under libs/, e.g. common. Sonar project key is <name>-lib.'
-    lib_paths:
-      type: array
-      default: ['libs/.none']
-      description: 'Change paths of the other libs this lib uses, e.g. [libs/other/**/*].'
 ---
-# Rules and name shared by this lib's jobs.
-'.$[[ inputs.name ]]:lib':
+stages:
+  - check_release
+
+include:
+  - project: 'automaat/keskteenused/gitlab_stages/using_include'
+    ref: main
+    file:
+      - 'kemit-ci/sonar.yml'
+  - local: 'ci/gradle.yml'
+
+.lib:
   tags: [performance]
   variables:
     CI_PROJECT_NAME: '$[[ inputs.name ]]-lib'
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
-        - libs/$[[ inputs.name ]]/**/*
-        - build-logic/**/*
-        - gradle/**/*
-        - config/**/*
-        - ci/**/*
-        - settings.gradle
-        - build.gradle
-        - gradle.properties
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: $[[ inputs.lib_paths ]]
 
-'lib:$[[ inputs.name ]]:build':
+build:
   stage: check_release
-  extends: [.gradle, '.$[[ inputs.name ]]:lib']
+  extends: [.gradle, .lib]
   needs: []
   script:
     - ./gradlew --build-cache :libs:$[[ inputs.name ]]:build -x test -x check
@@ -37,10 +29,10 @@ spec:
     paths: [./]
     exclude: [.gradle-home/**/*]
 
-'lib:$[[ inputs.name ]]:test':
+test:
   stage: check_release
-  extends: [.gradle, '.$[[ inputs.name ]]:lib']
-  needs: ['lib:$[[ inputs.name ]]:build']
+  extends: [.gradle, .lib]
+  needs: [build]
   script:
     - ./gradlew --build-cache :libs:$[[ inputs.name ]]:check
   artifacts:
@@ -54,10 +46,10 @@ spec:
         coverage_format: jacoco
         path: libs/$[[ inputs.name ]]/build/reports/jacoco/test/jacocoTestReport.xml
 
-'lib:$[[ inputs.name ]]:sonarqube':
+sonarqube:
   stage: check_release
-  extends: [.sonar, '.$[[ inputs.name ]]:lib']
-  needs: ['lib:$[[ inputs.name ]]:build', 'lib:$[[ inputs.name ]]:test']
+  extends: [.sonar, .lib]
+  needs: [build, test]
   before_script:
     - cd libs/$[[ inputs.name ]]
   variables:

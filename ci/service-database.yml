@@ -1,4 +1,5 @@
-# Liquibase jobs for a service with a database. Include next to ci/service.yml with the same name.
+# Liquibase jobs for a service with a database. Included by services/<name>/.gitlab-ci.yml next to ci/service.yml,
+# with the same name.
 # Runs services/<name>/database/changelog.xml (override with CHANGELOG_FILE) against the environment's DB_* variables.
 # The service's deploy jobs wait for these when they exist.
 spec:
@@ -6,11 +7,11 @@ spec:
     name:
       description: 'Folder under services/, same as for ci/service.yml.'
 ---
-'.$[[ inputs.name ]]:database':
+.database:
   stage: database
-  extends: [.liquibase, '.$[[ inputs.name ]]:service']
+  extends: [.liquibase, .service]
   tags: [tarned]
-  needs: ['$[[ inputs.name ]]:package']
+  needs: [package]
   before_script:
     - cd $SERVICE_DIR
     # The Liquibase template has no defaults for these, unlike application.yml.
@@ -27,30 +28,30 @@ spec:
     DB_PASSWORD: '${DB_PASSWORD_DEPLOY}'
     DB_USERNAME: '${DB_DEPLOY_USERNAME}'
 
-'$[[ inputs.name ]]:database_dev':
-  extends: '.$[[ inputs.name ]]:database'
+database_dev:
+  extends: .database
   environment:
     name: '$[[ inputs.name ]]-service/dev'
     action: prepare
-  rules: !reference ['.$[[ inputs.name ]]:rules', main_changed]
+  rules: !reference [.rules, main]
 
-'$[[ inputs.name ]]:database_test':
-  extends: '.$[[ inputs.name ]]:database'
+database_test:
+  extends: .database
   environment:
     name: '$[[ inputs.name ]]-service/test'
     action: prepare
-  rules: !reference ['.$[[ inputs.name ]]:rules', tag_manual]
+  rules: !reference [.rules, tag_manual]
 
-'$[[ inputs.name ]]:database_prelive':
-  extends: '.$[[ inputs.name ]]:database'
+database_prelive:
+  extends: .database
   environment:
     name: '$[[ inputs.name ]]-service/prelive'
     action: prepare
-  rules: !reference ['.$[[ inputs.name ]]:rules', tag_manual]
+  rules: !reference [.rules, tag_manual]
 
-'$[[ inputs.name ]]:database_live':
-  extends: '.$[[ inputs.name ]]:database'
+database_live:
+  extends: .database
   environment:
     name: '$[[ inputs.name ]]-service/live'
     action: prepare
-  rules: !reference ['.$[[ inputs.name ]]:rules', tag_manual]
+  rules: !reference [.rules, tag_manual]

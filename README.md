@@ -36,13 +36,14 @@ Any folder under `libs/` or `services/` with a `build.gradle` is picked up autom
    ```
 2. Add `src/main/java/ee/ttja/mtr/<name>/<Name>Application.java`.
 3. Copy `services/permits/Dockerfile`, `manifests/` and the `verify_variables.sh` symlink.
-4. Add it to `.gitlab-ci.yml` (see CI below).
+4. Add `services/<name>/.gitlab-ci.yml` and a trigger in `.gitlab-ci.yml` (see CI below).
 
 ## Add a library
 
 1. Create `libs/<name>/build.gradle` with `plugins { id 'tarvik.java-library' }`.
 2. Use it from a service: `implementation project(':libs:<name>')`.
-3. Add it to `.gitlab-ci.yml`, and add `'libs/<name>/**/*'` to `lib_paths` of every service using it (see CI below).
+3. Add `libs/<name>/.gitlab-ci.yml` and a trigger in `.gitlab-ci.yml`, and add `'libs/<name>/**/*'` to `lib_paths` of
+   every project using it (see CI below).
 
 ## Versioning
 
@@ -57,28 +58,39 @@ excluded from coverage.
 
 ## CI (GitLab)
 
-`.gitlab-ci.yml` includes one template per project. Jobs only run for what changed:
+Each service and lib has its own pipeline in `<folder>/.gitlab-ci.yml`. The root `.gitlab-ci.yml` starts it as a child
+pipeline only when the project's files, a lib it uses or the build setup changed. The trigger job shows the child
+pipeline's status (`strategy: mirror`).
 
 | Pipeline | What runs |
 |---|---|
-| Merge request | build, test, sonar of each service/lib whose files, used libs or build setup changed |
+| Merge request | build, test, sonar of each changed service/lib |
 | `main` | the same, plus image scan, SBOM, package and deploy to dev for changed services |
-| Tag `<name>@<version>` | only that service: build, test, package, manual deploys to test, prelive, live |
+| Tag `<name>@<version>` | only that service: build, test, package, optional manual deploys to test, prelive, live |
 
 Add a service or lib:
 
 ```yaml
-  - local: 'ci/service.yml'           # or ci/lib.yml
+# .gitlab-ci.yml
+  - local: 'ci/trigger-service.yml'   # or ci/trigger-lib.yml
     inputs:
       name: permits                   # folder name
       lib_paths: ['libs/common/**/*'] # every lib it uses, also through other libs
+```
+
+```yaml
+# services/permits/.gitlab-ci.yml
+include:
+  - local: 'ci/service.yml'           # or ci/lib.yml
+    inputs:
+      name: permits
   - local: 'ci/service-database.yml'  # only if the service has database/changelog.xml
     inputs:
       name: permits
 ```
 
-`./gradlew verifyCiLibs` (part of `./gradlew build`, and a CI job) fails if a project has no include or `lib_paths`
-misses a lib it uses.
+`./gradlew verifyCiLibs` (part of `./gradlew build`, and a CI job) fails if a project has no trigger or no own
+`.gitlab-ci.yml`, if `lib_paths` misses a lib it uses, or if a service with a changelog misses `ci/service-database.yml`.
 
 Naming: a service in `services/permits` is `permits-service` in Harbor, Kubernetes and Sonar; a lib is `<name>-lib` in
 Sonar. GitLab environments are `<name>-service/dev|test|prelive|live`, so CI/CD variables are scoped per service

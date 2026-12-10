@@ -1,0 +1,31 @@
+# Root pipeline: starts libs/<name>/.gitlab-ci.yml as a child pipeline when the lib, a lib it uses or the shared
+# build setup changed. Libraries are not released, so tags never start it.
+spec:
+  inputs:
+    name:
+      description: 'Folder under libs/, e.g. common.'
+    lib_paths:
+      type: array
+      default: ['libs/.none']
+      description: 'Change paths of the other libs this lib uses, e.g. [libs/other/**/*].'
+---
+'$[[ inputs.name ]]':
+  stage: projects
+  needs: []
+  trigger:
+    include: libs/$[[ inputs.name ]]/.gitlab-ci.yml
+    strategy: mirror
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - libs/$[[ inputs.name ]]/**/*
+        - build-logic/**/*
+        - gradle/**/*
+        - config/**/*
+        - ci/**/*
+        - .gitlab-ci.yml
+        - settings.gradle
+        - build.gradle
+        - gradle.properties
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: $[[ inputs.lib_paths ]]
