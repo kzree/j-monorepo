@@ -10,3 +10,17 @@ spring:
       # Keep the database running between restarts.
       lifecycle-management: start-only
 
+springdoc:
+  # http://localhost:8080/swagger-ui.html
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+logging:
+  structured:
+    format:
+      # Plain text instead of ECS JSON.
+      console: ""
+  pattern:
+    console: "%d{HH:mm:ss.SSS z} %-5level [${spring.application.name},%X{traceId:-},%X{spanId:-}] %logger{36} - %msg%n"

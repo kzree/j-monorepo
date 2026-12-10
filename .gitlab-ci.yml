@@ -45,12 +45,15 @@ include:
   - local: 'ci/lib.yml'
     inputs:
       name: test-support
+  - local: 'ci/lib.yml'
+    inputs:
+      name: web
 
   # Services. Add 'ci/service-database.yml' with the same name for a service with a Liquibase changelog.
   - local: 'ci/service.yml'
     inputs:
       name: permits
-      lib_paths: ['libs/common/**/*', 'libs/test-support/**/*']
+      lib_paths: ['libs/common/**/*', 'libs/test-support/**/*', 'libs/web/**/*']
   - local: 'ci/service-database.yml'
     inputs:
       name: permits
