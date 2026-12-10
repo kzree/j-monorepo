@@ -13,6 +13,14 @@ spec:
   needs: ['$[[ inputs.name ]]:package']
   before_script:
     - cd $SERVICE_DIR
+    # The Liquibase template has no defaults for these, unlike application.yml.
+    - |
+      for name in DB_URL DB_NAME DB_SCHEMA DB_DEPLOY_USERNAME DB_PASSWORD_DEPLOY; do
+        if [ -z "$(printenv "$name")" ]; then
+          echo "Missing CI/CD variable $name for the database job"
+          exit 1
+        fi
+      done
     - !reference [.liquibase, before_script]
   variables:
     LB_COMMAND: 'liquibase update'

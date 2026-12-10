@@ -106,3 +106,7 @@ Required in CI, besides the secrets: what the manifests use, checked by `ci/veri
 |---|---|
 | `NAMESPACE`, `CMDB_SERVICE_CODE`, `ELASTIC_LOG` | shared, `*/<env>` |
 | `REPLICAS`, `MIN_PODS`, `MAX_PODS`, `CPU_REQUEST`, `CPU_LIMIT`, `MEMORY_REQUEST`, `MEMORY_LIMIT` | per service, `<name>-service/<env>` |
+| `DB_URL`, `DB_NAME`, `DB_SCHEMA`, `DB_DEPLOY_USERNAME`, `DB_PASSWORD_DEPLOY` (services with a database) | per service, `<name>-service/<env>` |
+
+The database job (Liquibase) reads the `DB_*` variables directly, with no `application.yml` defaults, and always uses
+port 5432. It fails at the start if one is missing.

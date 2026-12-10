@@ -60,3 +60,23 @@ spec:
           ports:
             - containerPort: 8080
               name: http
+          # Spring Boot actuator health groups. The pod gets traffic once ready; a rollout waits for that, so a
+          # version that cannot start (bad config, database down) never replaces the running one.
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36 # up to 3 minutes to start
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3

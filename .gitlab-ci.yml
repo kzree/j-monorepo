@@ -8,7 +8,8 @@ default:
 
 workflow:
   rules:
-    - if: $CI_COMMIT_TAG
+    # Only release tags; any other tag would match no job and fail pipeline creation.
+    - if: $CI_COMMIT_TAG =~ /^[a-z0-9-]+@/
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
