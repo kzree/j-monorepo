@@ -1,0 +1,43 @@
+// Root project only: adds verifyCiLibs (run by `check`), see ee.ttja.mtr.build.VerifyCiLibs.
+import ee.ttja.mtr.build.VerifyCiLibs
+import org.gradle.api.artifacts.ProjectDependency
+
+plugins {
+  id 'base'
+}
+
+def verifyCiLibs = tasks.register('verifyCiLibs', VerifyCiLibs) {
+  group = 'verification'
+  description = 'Checks that .gitlab-ci.yml has an include for every service and lib, listing every lib it uses.'
+  ciFile = layout.projectDirectory.file('.gitlab-ci.yml')
+}
+
+tasks.named('check') {
+  dependsOn verifyCiLibs
+}
+
+// Libs a project depends on in any configuration, also through other libs.
+def libsUsedBy = { Project start ->
+  Set<String> found = [] as Set
+  List<Project> queue = [start]
+  while (queue) {
+    def current = queue.remove(0)
+    current.configurations.each { configuration ->
+      configuration.dependencies.withType(ProjectDependency).each { dependency ->
+        def lib = rootProject.project(dependency.path)
+        if (lib.path.startsWith(':libs:') && found.add(lib.name)) {
+          queue << lib
+        }
+      }
+    }
+  }
+  return found.sort()
+}
+
+gradle.projectsEvaluated {
+  Map<String, List<String>> expected = [:]
+  rootProject.subprojects.findAll { it.path ==~ /:(services|libs):[^:]+/ }.each { project ->
+    expected["${project.path.split(':')[1]}/${project.name}".toString()] = libsUsedBy(project)
+  }
+  verifyCiLibs.configure { expectedLibs.set(expected) }
+}

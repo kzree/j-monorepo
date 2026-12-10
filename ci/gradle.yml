@@ -1,0 +1,25 @@
+# Shared Gradle job setup and the repo-wide checks.
+
+.gradle:
+  image: harbor.sise.envir.ee/dockerhub/bellsoft/liberica-openjdk-alpine:25
+  tags: [performance]
+  variables:
+    GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle-home
+  cache:
+    key:
+      files:
+        - gradle/wrapper/gradle-wrapper.properties
+        - gradle/libs.versions.toml
+    paths:
+      - .gradle-home/caches/
+      - .gradle-home/wrapper/
+
+# Fails when a service or lib in Gradle is missing from .gitlab-ci.yml, or its lib_paths miss a lib it uses.
+verify_ci_libs:
+  stage: verify
+  extends: .gradle
+  needs: []
+  script:
+    - ./gradlew verifyCiLibs
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

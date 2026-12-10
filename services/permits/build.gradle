@@ -1,0 +1,12 @@
+plugins {
+  id 'tarvik.spring-boot-service'
+}
+
+description = 'Permits service'
+
+dependencies {
+  implementation project(':libs:common')
+  implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+
+  testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+}
