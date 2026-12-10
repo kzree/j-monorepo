@@ -1,0 +1,7 @@
+include:
+  - local: 'ci/service.yml'
+    inputs:
+      name: processing
+  - local: 'ci/service-database.yml'
+    inputs:
+      name: processing

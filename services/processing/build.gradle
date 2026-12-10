@@ -1,0 +1,29 @@
+plugins {
+  id 'tarvik.spring-boot-service'
+}
+
+description = 'Processing service'
+
+dependencies {
+  implementation project(':libs:web')
+  implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+  implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+  runtimeOnly 'org.postgresql:postgresql'
+
+  // Deployed: CI runs database/changelog.xml before the deploy, so the app jar has no Liquibase.
+  // bootRun and tests run it themselves. bootRun also starts compose.yaml's Postgres.
+  developmentOnly 'org.springframework.boot:spring-boot-starter-liquibase'
+  developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
+
+  testImplementation project(':libs:test-support')
+  testImplementation 'org.springframework.boot:spring-boot-starter-liquibase'
+  testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+}
+
+// Liquibase reads database/ from the classpath: it cannot list changes/ through a file: path. Not in the app jar.
+sourceSets.test.resources.srcDir('database')
+
+tasks.named('bootRun') {
+  classpath(files('database'))
+  args '--spring.profiles.active=local'
+}

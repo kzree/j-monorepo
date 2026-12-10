@@ -1,0 +1,29 @@
+# ./gradlew :services:processing:bootRun uses this profile. Spring Boot starts compose.yaml and connects to its Postgres.
+server:
+  # Each service has its own local port, so they can run side by side.
+  port: 8111
+spring:
+  datasource:
+    # Required by application.yml; the compose connection replaces it.
+    password: local
+  liquibase:
+    enabled: true
+  docker:
+    compose:
+      # Keep the database running between restarts.
+      lifecycle-management: start-only
+
+springdoc:
+  # http://localhost:8111/swagger-ui.html
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+logging:
+  structured:
+    format:
+      # Plain text instead of ECS JSON.
+      console: ""
+  pattern:
+    console: "%d{HH:mm:ss.SSS z} %-5level [${spring.application.name},%X{traceId:-},%X{spanId:-}] %logger{36} - %msg%n"

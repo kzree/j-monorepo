@@ -1,0 +1,77 @@
+# Every ${ENV_NAME:default} below can be set from GitLab CI/CD variables; without one the default applies.
+# A placeholder without a default (${ENV_NAME}) is a secret: deploys fail until CI sets it.
+spring:
+  application:
+    name: processing
+  datasource:
+    url: jdbc:postgresql://${DB_URL:localhost}:${DB_PORT:5432}/${DB_NAME:processing_service}
+    username: ${DB_WRITER_USERNAME:processing_service_user}
+    password: ${DB_PASSWORD_WRITER}
+    hikari:
+      schema: ${DB_SCHEMA:processing_service}
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Liquibase owns the schema; Hibernate only checks that the entities match it.
+      ddl-auto: validate
+  liquibase:
+    # Deployed: CI runs the changelog before the deploy. The local and test profiles turn this on.
+    enabled: false
+    # database/changelog.xml, put on the classpath by build.gradle for bootRun and tests.
+    change-log: classpath:changelog.xml
+    default-schema: ${DB_SCHEMA:processing_service}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      # /actuator/health/liveness and /readiness for the Kubernetes probes in manifests/deployment.yaml.
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: ${MANAGEMENT_TRACING_SAMPLING_PROBABILITY:1.0}
+    export:
+      otlp:
+        # Sends spans to the collector. Trace ids are in the logs either way.
+        # Not management.tracing.export.enabled: false there also ignores the caller's traceparent.
+        enabled: ${MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        enabled: ${MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED:false}
+        url: ${MANAGEMENT_OTLP_METRICS_EXPORT_URL:http://localhost:4318/v1/metrics}
+  logging:
+    export:
+      otlp:
+        # Logs go to stdout as ECS JSON and are collected from there.
+        enabled: false
+
+springdoc:
+  # Off when deployed. Set both to true per environment to publish the API docs.
+  api-docs:
+    enabled: ${SPRINGDOC_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${SPRINGDOC_SWAGGER_UI_ENABLED:false}
+
+logging:
+  structured:
+    format:
+      # ECS JSON with trace ids, for Elastic. The local and test profiles use plain text instead.
+      console: ${LOGGING_FORMAT:ecs}
+    ecs:
+      service:
+        environment: ${ENVIRONMENT:local}
+  level:
+    ee.ttja.mtr: ${LOGGING_LEVEL_APP:INFO}
+    # DEBUG logs every request (method, path, query); see libs/web.
+    org.springframework.web.filter.CommonsRequestLoggingFilter: ${LOGGING_LEVEL_REQUEST:INFO}

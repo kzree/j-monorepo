@@ -20,11 +20,11 @@ class OpenApiAutoConfigurationTest {
     Properties build = new Properties();
     build.setProperty("version", "1.2.0");
 
-    webContext.withPropertyValues("spring.application.name=permits")
+    webContext.withPropertyValues("spring.application.name=register")
       .withBean(BuildProperties.class, () -> new BuildProperties(build))
       .run(context -> {
         OpenAPI openApi = context.getBean(OpenAPI.class);
-        assertThat(openApi.getInfo().getTitle()).isEqualTo("permits");
+        assertThat(openApi.getInfo().getTitle()).isEqualTo("register");
         assertThat(openApi.getInfo().getVersion()).isEqualTo("1.2.0");
       });
   }

@@ -13,7 +13,7 @@ import org.springframework.core.env.Environment;
 
 /**
  * Describes the service in its OpenAPI docs (/v3/api-docs, /swagger-ui.html): the title is spring.application.name,
- * the version is the release version, e.g. 1.2.0 from the tag permits@1.2.0.
+ * the version is the release version, e.g. 1.2.0 from the tag register@1.2.0.
  *
  * <p>The docs are only served when springdoc.api-docs.enabled is true. A service can define its own {@link OpenAPI}
  * bean to replace this one.

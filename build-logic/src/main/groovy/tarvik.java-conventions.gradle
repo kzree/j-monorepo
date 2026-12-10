@@ -144,7 +144,7 @@ tasks.named('check') {
   finalizedBy tasks.named('jacocoTestCoverageVerification')
 }
 
-// One repo, many deployables: release tags are prefixed with the project name, e.g. permits@1.2.0.
+// One repo, many deployables: release tags are prefixed with the project name, e.g. register@1.2.0.
 // A tag for another project falls back to the commit SHA, like an untagged CI build.
 static String resolveVersion(String projectName) {
   def tag = System.getenv('CI_COMMIT_TAG')

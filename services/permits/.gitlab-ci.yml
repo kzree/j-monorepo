@@ -1,7 +1,0 @@
-include:
-  - local: 'ci/service.yml'
-    inputs:
-      name: permits
-  - local: 'ci/service-database.yml'
-    inputs:
-      name: permits

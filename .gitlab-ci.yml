@@ -1,5 +1,5 @@
 # Monorepo pipeline: one child pipeline per service and lib, started only when its files (or a lib it uses) change.
-# A tag <name>@<version>, e.g. permits@1.2.0, runs the release pipeline for that one service.
+# A tag <name>@<version>, e.g. application@1.2.0, runs the release pipeline for that one service.
 # Each project's jobs are in its own .gitlab-ci.yml. See README.md "CI" for how to add a service or lib.
 
 workflow:
@@ -29,7 +29,15 @@ include:
   # Services
   - local: 'ci/trigger-service.yml'
     inputs:
-      name: permits
+      name: application
+      lib_paths: ['libs/test-support/**/*', 'libs/web/**/*']
+  - local: 'ci/trigger-service.yml'
+    inputs:
+      name: processing
+      lib_paths: ['libs/test-support/**/*', 'libs/web/**/*']
+  - local: 'ci/trigger-service.yml'
+    inputs:
+      name: register
       lib_paths: ['libs/test-support/**/*', 'libs/web/**/*']
 
 # Fails when a service or lib in Gradle has no trigger above, or its lib_paths miss a lib it uses.

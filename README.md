@@ -6,7 +6,7 @@ Gradle monorepo for TARVIK Java services and shared libraries.
 
 | Path | What |
 |---|---|
-| `services/<name>` | Deployable Spring Boot service, named without a `-service` suffix (e.g. `services/permits`). Builds `build/libs/app.jar`. |
+| `services/<name>` | Deployable Spring Boot service, named without a `-service` suffix (e.g. `services/register`). Builds `build/libs/app.jar`. |
 | `libs/<name>` | Shared library, used with `implementation project(':libs:<name>')`. |
 | `build-logic/` | Shared build rules (convention plugins). |
 | `gradle/libs.versions.toml` | Versions not managed by the Spring Boot BOM. |
@@ -18,22 +18,28 @@ Any folder under `libs/` or `services/` with a `build.gradle` is picked up autom
 
 ```sh
 ./gradlew build                                  # everything (needs Docker for integration tests)
-./gradlew :services:permits:build                # one service (and the libs it uses)
-./gradlew :services:permits:bootRun              # run locally, see "Run a service locally"
+./gradlew :services:register:build               # one service (and the libs it uses)
+./gradlew :services:register:bootRun             # run locally, see "Run a service locally"
 ```
 
 ## Run a service locally
 
 `./gradlew :services:<name>:bootRun` uses the `local` profile. Spring Boot starts the service's `compose.yaml`
-(Postgres, permits on port 5460), applies the Liquibase changelog and connects. The database keeps running after you
+(Postgres), applies the Liquibase changelog and connects. The database keeps running after you
 stop the app: `docker compose -f services/<name>/compose.yaml down` stops it, add `-v` to also wipe the data.
 
-API docs: http://localhost:8080/swagger-ui.html. Deployed, they are off until `SPRINGDOC_API_DOCS_ENABLED` and
+| Service | App | Postgres |
+|---|---|---|
+| application | 8110 | 5460 |
+| processing | 8111 | 5461 |
+| register | 8112 | 5462 |
+
+API docs: http://localhost:<app port>/swagger-ui.html. Deployed, they are off until `SPRINGDOC_API_DOCS_ENABLED` and
 `SPRINGDOC_SWAGGER_UI_ENABLED` are `true`. Every endpoint needs `@Operation(summary = "...")`; `ArchitectureTest` checks it.
 
 ## Database
 
-Each service has its own database, with a schema named like it (`permits_service`). Changes are Liquibase formatted
+Each service has its own database, with a schema named like it (`register_service`). Changes are Liquibase formatted
 SQL files in `services/<name>/database/changes/`, run in file name order:
 
 ```sql
@@ -72,7 +78,7 @@ Test methods are named `method_whenCondition_thenResult`, e.g. `health_whenDatab
    }
    ```
 2. Add `src/main/java/ee/ttja/mtr/<name>/<Name>Application.java`.
-3. Copy `services/permits/Dockerfile`, `manifests/` and the `verify_variables.sh` symlink.
+3. Copy `services/register/Dockerfile`, `manifests/` and the `verify_variables.sh` symlink.
 4. Add `services/<name>/.gitlab-ci.yml` and a trigger in `.gitlab-ci.yml` (see CI below).
 
 ## Add a library
@@ -84,8 +90,8 @@ Test methods are named `method_whenCondition_thenResult`, e.g. `health_whenDatab
 
 ## Versioning
 
-Each service is released with its own tag: `<name>@<version>`, e.g. `permits@1.0.0`.
-On that tag CI builds `services/permits` as version `1.0.0`. Other builds get the commit SHA, or `UNTAGGED-<date>` locally.
+Each service is released with its own tag: `<name>@<version>`, e.g. `register@1.0.0`.
+On that tag CI builds `services/register` as version `1.0.0`. Other builds get the commit SHA, or `UNTAGGED-<date>` locally.
 
 ## Conventions
 
@@ -111,27 +117,27 @@ Add a service or lib:
 # .gitlab-ci.yml
   - local: 'ci/trigger-service.yml'   # or ci/trigger-lib.yml
     inputs:
-      name: permits                   # folder name
+      name: register                   # folder name
       lib_paths: ['libs/web/**/*']    # every lib it uses, also through other libs
 ```
 
 ```yaml
-# services/permits/.gitlab-ci.yml
+# services/register/.gitlab-ci.yml
 include:
   - local: 'ci/service.yml'           # or ci/lib.yml
     inputs:
-      name: permits
+      name: register
   - local: 'ci/service-database.yml'  # only if the service has database/changelog.xml
     inputs:
-      name: permits
+      name: register
 ```
 
 `./gradlew verifyCiLibs` (part of `./gradlew build`, and a CI job) fails if a project has no trigger or no own
 `.gitlab-ci.yml`, if `lib_paths` misses a lib it uses, or if a service with a changelog misses `ci/service-database.yml`.
 
-Naming: a service in `services/permits` is `permits-service` in Harbor, Kubernetes and Sonar; a lib is `<name>-lib` in
+Naming: a service in `services/register` is `register-service` in Harbor, Kubernetes and Sonar; a lib is `<name>-lib` in
 Sonar. GitLab environments are `<name>-service/dev|test|prelive|live`, so CI/CD variables are scoped per service
-(`permits-service/*`) or shared (`*/dev`). Manifests use `ENVIRONMENT` (dev, test, ...) for Kubernetes labels.
+(`register-service/*`) or shared (`*/dev`). Manifests use `ENVIRONMENT` (dev, test, ...) for Kubernetes labels.
 
 ## Configuration
 
@@ -164,7 +170,7 @@ port 5432. It fails at the start if one is missing.
 
 Every service gets tracing from the `tarvik.spring-boot-service` plugin and request logging from `libs/web`. Copy the
 `management.tracing`, `management.opentelemetry`, `management.otlp`, `management.logging` and `logging` blocks of
-`services/permits/src/main/resources/application.yml`. Without `management.logging`, logs are also sent over OTLP to
+`services/register/src/main/resources/application.yml`. Without `management.logging`, logs are also sent over OTLP to
 `localhost:4318`, which fails.
 
 - **Trace ids:** every request continues the caller's W3C `traceparent` (or starts a trace) and every log line carries

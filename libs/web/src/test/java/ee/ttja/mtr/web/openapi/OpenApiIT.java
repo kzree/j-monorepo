@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @SpringBootTest(
   classes = OpenApiIT.TestApplication.class,
   properties = {
-    "spring.application.name=permits",
+    "spring.application.name=register",
     "springdoc.api-docs.enabled=true",
     "springdoc.swagger-ui.enabled=true"})
 @AutoConfigureMockMvc
@@ -33,7 +33,7 @@ class OpenApiIT {
   void apiDocs_whenEnabled_thenDescribeServiceAndEndpoints() throws Exception {
     mockMvc.perform(get("/v3/api-docs"))
       .andExpect(status().isOk())
-      .andExpect(jsonPath("$.info.title").value("permits"))
+      .andExpect(jsonPath("$.info.title").value("register"))
       .andExpect(jsonPath("$.paths['/ping'].get.summary").value("Answers pong"));
   }
 
