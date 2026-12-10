@@ -18,6 +18,5 @@ public class DocumentedController {
   @Operation(summary = "Deletes it")
   @DeleteMapping("/documented")
   public void delete() {
-    // Fixture only.
   }
 }

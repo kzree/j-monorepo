@@ -17,18 +17,15 @@ public abstract class TestNamingFixture {
 
   @Test
   void good_whenNamed_thenPasses() {
-    // Fixture only.
   }
 
   @ParameterizedTest
   @ValueSource(ints = 1)
   void badParameterized(final int value) {
-    // Fixture only.
   }
 
   @RepeatedTest(2)
   void badRepeated() {
-    // Fixture only.
   }
 
   @TestFactory
