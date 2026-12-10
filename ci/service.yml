@@ -101,7 +101,7 @@ spec:
   before_script:
     - cd $SERVICE_DIR
   variables:
-    SONAR_ADDITIONAL_OPTS: '-Dsonar.java.binaries=build/classes -Dsonar.sources=src/main -Dsonar.tests=src/test -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml -Dsonar.exclusions=src/main/resources/application-helmes-dev*.yml -Dsonar.qualitygate.wait=true'
+    SONAR_ADDITIONAL_OPTS: '-Dsonar.java.binaries=build/classes -Dsonar.sources=src/main -Dsonar.tests=src/test -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml -Dsonar.exclusions=src/main/resources/application-local*.yml -Dsonar.qualitygate.wait=true'
   rules: !reference ['.$[[ inputs.name ]]:rules', changed]
 
 '$[[ inputs.name ]]:build_dockerfile':
