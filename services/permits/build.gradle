@@ -5,7 +5,6 @@ plugins {
 description = 'Permits service'
 
 dependencies {
-  implementation project(':libs:common')
   implementation project(':libs:web')
   implementation 'org.springframework.boot:spring-boot-starter-webmvc'
   implementation 'org.springframework.boot:spring-boot-starter-data-jpa'

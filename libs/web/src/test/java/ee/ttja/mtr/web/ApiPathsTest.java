@@ -1,4 +1,4 @@
-package ee.ttja.mtr.common.web;
+package ee.ttja.mtr.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

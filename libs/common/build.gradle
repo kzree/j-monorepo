@@ -1,3 +1,0 @@
-plugins {
-  id 'tarvik.java-library'
-}

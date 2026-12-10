@@ -112,7 +112,7 @@ Add a service or lib:
   - local: 'ci/trigger-service.yml'   # or ci/trigger-lib.yml
     inputs:
       name: permits                   # folder name
-      lib_paths: ['libs/common/**/*'] # every lib it uses, also through other libs
+      lib_paths: ['libs/web/**/*']    # every lib it uses, also through other libs
 ```
 
 ```yaml
