@@ -22,4 +22,11 @@ class PermitsApplicationIT {
       .andExpect(jsonPath("$.status").value("UP"));
   }
 
+  /** Shows libs/web's error handling is active: Spring's own 404 would have no error field. */
+  @Test
+  void unknownPath_whenRequested_thenReturnsErrorJson() throws Exception {
+    mockMvc.perform(get("/unknown"))
+      .andExpect(status().isNotFound())
+      .andExpect(jsonPath("$.error").value("error.http.404"));
+  }
 }

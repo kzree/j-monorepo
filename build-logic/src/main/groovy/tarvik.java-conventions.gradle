@@ -23,6 +23,12 @@ java {
   }
 }
 
+// Keeps parameter names, which Spring needs for @PathVariable, @RequestParam etc. without explicit names.
+// The Spring Boot plugin does this for services only; this makes libs compile the same way.
+tasks.withType(JavaCompile).configureEach {
+  options.compilerArgs.add('-parameters')
+}
+
 dependencyManagement {
   imports {
     mavenBom SpringBootPlugin.BOM_COORDINATES
