@@ -1,0 +1,16 @@
+# Local Postgres for bootRun. Spring Boot starts it and reads the connection from here.
+services:
+  application-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: application_service
+      POSTGRES_USER: application_service_user
+      POSTGRES_PASSWORD: local
+    ports:
+      - "5460:5432"
+    volumes:
+      - application_db_data:/var/lib/postgresql
+      - ./database/local-init.sql:/docker-entrypoint-initdb.d/local-init.sql:ro
+
+volumes:
+  application_db_data:

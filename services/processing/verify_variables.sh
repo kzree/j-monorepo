@@ -1,0 +1,1 @@
+../../ci/verify_variables.sh

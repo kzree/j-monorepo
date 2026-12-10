@@ -30,7 +30,7 @@ abstract class VerifyCiLibs extends DefaultTask {
   @PathSensitive(PathSensitivity.RELATIVE)
   abstract RegularFileProperty getCiFile()
 
-  /** Project folder, e.g. services/permits, to the names of the libs it uses, also through other libs. */
+  /** Project folder, e.g. services/register, to the names of the libs it uses, also through other libs. */
   @Input
   abstract MapProperty<String, List<String>> getExpectedLibs()
 

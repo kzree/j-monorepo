@@ -1,0 +1,15 @@
+# Integration tests (@IntegrationTest): Postgres from Testcontainers, schema from Liquibase.
+spring:
+  datasource:
+    # Required by application.yml; the Testcontainers connection replaces it.
+    password: test
+  liquibase:
+    enabled: true
+
+logging:
+  structured:
+    format:
+      # Plain text instead of ECS JSON.
+      console: ""
+  pattern:
+    console: "%d{HH:mm:ss.SSS z} %-5level [${spring.application.name},%X{traceId:-},%X{spanId:-}] %logger{36} - %msg%n"
