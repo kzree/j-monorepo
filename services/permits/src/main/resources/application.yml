@@ -32,7 +32,46 @@ management:
       # /actuator/health/liveness and /readiness for the Kubernetes probes in manifests/deployment.yaml.
       probes:
         enabled: true
+  tracing:
+    sampling:
+      probability: ${MANAGEMENT_TRACING_SAMPLING_PROBABILITY:1.0}
+    export:
+      otlp:
+        # Sends spans to the collector. Trace ids are in the logs either way.
+        # Not management.tracing.export.enabled: false there also ignores the caller's traceparent.
+        enabled: ${MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        enabled: ${MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED:false}
+        url: ${MANAGEMENT_OTLP_METRICS_EXPORT_URL:http://localhost:4318/v1/metrics}
+  logging:
+    export:
+      otlp:
+        # Logs go to stdout as ECS JSON and are collected from there.
+        enabled: false
+
+springdoc:
+  # Off when deployed. Set both to true per environment to publish the API docs.
+  api-docs:
+    enabled: ${SPRINGDOC_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${SPRINGDOC_SWAGGER_UI_ENABLED:false}
 
 logging:
+  structured:
+    format:
+      # ECS JSON with trace ids, for Elastic. The local and test profiles use plain text instead.
+      console: ${LOGGING_FORMAT:ecs}
+    ecs:
+      service:
+        environment: ${ENVIRONMENT:local}
   level:
     ee.ttja.mtr: ${LOGGING_LEVEL_APP:INFO}
+    # DEBUG logs every request (method, path, query); see libs/web.
+    org.springframework.web.filter.CommonsRequestLoggingFilter: ${LOGGING_LEVEL_REQUEST:INFO}

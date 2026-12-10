@@ -6,6 +6,8 @@ plugins {
 
 dependencies {
   implementation 'org.springframework.boot:spring-boot-starter-actuator'
+  // Tracing (W3C traceparent, trace ids in logs) and OTLP export, configured in the service's application.yml.
+  implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
   developmentOnly 'org.springframework.boot:spring-boot-devtools'
   annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 }
