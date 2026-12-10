@@ -1,3 +1,5 @@
+# Every ${ENV_NAME:default} below can be set from GitLab CI/CD variables; without one the default applies.
+# A placeholder without a default (${ENV_NAME}) is a secret: deploys fail until CI sets it.
 spring:
   application:
     name: permits
@@ -7,3 +9,7 @@ management:
     web:
       exposure:
         include: health,info
+
+logging:
+  level:
+    ee.ttja.mtr: ${LOGGING_LEVEL_APP:INFO}

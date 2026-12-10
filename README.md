@@ -35,7 +35,7 @@ Any folder under `libs/` or `services/` with a `build.gradle` is picked up autom
    }
    ```
 2. Add `src/main/java/ee/ttja/mtr/<name>/<Name>Application.java`.
-3. Copy `services/permits/Dockerfile`, `manifests/` and `verify_variables.sh`.
+3. Copy `services/permits/Dockerfile`, `manifests/` and the `verify_variables.sh` symlink.
 4. Add it to `.gitlab-ci.yml` (see CI below).
 
 ## Add a library
@@ -83,3 +83,26 @@ misses a lib it uses.
 Naming: a service in `services/permits` is `permits-service` in Harbor, Kubernetes and Sonar; a lib is `<name>-lib` in
 Sonar. GitLab environments are `<name>-service/dev|test|prelive|live`, so CI/CD variables are scoped per service
 (`permits-service/*`) or shared (`*/dev`). Manifests use `ENVIRONMENT` (dev, test, ...) for Kubernetes labels.
+
+## Configuration
+
+`src/main/resources/application.yml` is the list of what a service can be configured with:
+
+```yaml
+app:
+  batch-size: ${APP_BATCH_SIZE:100}          # default: optional, a CI/CD variable APP_BATCH_SIZE overrides it
+spring:
+  datasource:
+    password: ${DB_PASSWORD_WRITER}          # no default: a secret, the deploy fails until CI sets it
+```
+
+On deploy, `ci/deploy-env.sh` puts every placeholder that CI sets into the Secret `<name>-service-env`, which the
+pod loads with `envFrom`. Unset ones are left out, so the `application.yml` default applies. A property without a
+placeholder cannot be set from CI: add `${ENV_NAME:default}` to make it configurable.
+
+Required in CI, besides the secrets: what the manifests use, checked by `ci/verify_variables.sh`.
+
+| Variables | Usual scope |
+|---|---|
+| `NAMESPACE`, `CMDB_SERVICE_CODE`, `ELASTIC_LOG` | shared, `*/<env>` |
+| `REPLICAS`, `MIN_PODS`, `MAX_PODS`, `CPU_REQUEST`, `CPU_LIMIT`, `MEMORY_REQUEST`, `MEMORY_LIMIT` | per service, `<name>-service/<env>` |

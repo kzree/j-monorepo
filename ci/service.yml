@@ -157,14 +157,16 @@ spec:
 
 ### deploy
 # Manifests use ENVIRONMENT (dev, test, ...) for labels: the GitLab environment name contains a '/', which
-# Kubernetes label values do not allow.
+# Kubernetes label values do not allow. ci/deploy-env.sh turns the CI variables into the app's config Secret;
+# see README "Configuration".
 
 '.$[[ inputs.name ]]:deploy':
   stage: deploy
-  extends: [.deploy_without_ingress, '.$[[ inputs.name ]]:service']
+  extends: [.deploy_without_ingress_with_secrets, '.$[[ inputs.name ]]:service']
   before_script:
     - cd $SERVICE_DIR
-    - !reference [.deploy_without_ingress, before_script]
+    - bash $CI_PROJECT_DIR/ci/deploy-env.sh
+    - !reference [.deploy_without_ingress_with_secrets, before_script]
   tags: [kemit-apps-test-1]
 
 '$[[ inputs.name ]]:deploy_dev':

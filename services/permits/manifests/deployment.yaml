@@ -40,11 +40,11 @@ spec:
       containers:
         - name: ${CI_PROJECT_NAME}
           image: ${HARBOR_REGISTRY}/${CMDB_CODE}/${CI_PROJECT_NAME}:${CI_COMMIT_REF_SLUG}-$CI_COMMIT_SHORT_SHA
+          # Every placeholder in application.yml that CI sets; built by ci/deploy-env.sh.
+          envFrom:
+            - secretRef:
+                name: ${CI_PROJECT_NAME}-env
           env:
-            - name: SERVER_PORT
-              value: "${SERVER_PORT}"
-            - name: SPRING_PROFILES_ACTIVE
-              value: "${SPRING_PROFILES_ACTIVE}"
             - name: JAVA_TOOL_OPTIONS
               value: >-
                 -XX:MaxRAMPercentage=50.0

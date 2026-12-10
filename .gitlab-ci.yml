@@ -30,7 +30,7 @@ include:
       - 'kemit-ci/build_dockerfile_analyze.yml'
       - 'kemit-ci/package.yml'
       - 'kemit-ci/liquibase.yml'
-      - 'kemit-ci/deploy_without_ingress.yml'
+      - 'kemit-ci/deploy_without_ingress_with_secrets.yml'
       - 'kemit-ci/show_logs.yml'
 
   - local: 'ci/gradle.yml'
