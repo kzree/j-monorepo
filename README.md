@@ -17,10 +17,44 @@ Any folder under `libs/` or `services/` with a `build.gradle` is picked up autom
 ## Build
 
 ```sh
-./gradlew build                                  # everything
+./gradlew build                                  # everything (needs Docker for integration tests)
 ./gradlew :services:permits:build                # one service (and the libs it uses)
-./gradlew :services:permits:bootRun              # run locally
+./gradlew :services:permits:bootRun              # run locally, see "Run a service locally"
 ```
+
+## Run a service locally
+
+`./gradlew :services:<name>:bootRun` uses the `local` profile. Spring Boot starts the service's `compose.yaml`
+(Postgres, permits on port 5460), applies the Liquibase changelog and connects. The database keeps running after you
+stop the app: `docker compose -f services/<name>/compose.yaml down` stops it, add `-v` to also wipe the data.
+
+## Database
+
+Each service has its own database, with a schema named like it (`permits_service`). Changes are Liquibase formatted
+SQL files in `services/<name>/database/changes/`, run in file name order:
+
+```sql
+-- liquibase formatted sql
+-- changeset <author>:2026.12.10.14.00-create_permit_table
+CREATE TABLE permit (...);
+```
+
+Name the file like the changeset id (`2026.12.10.14.00-create_permit_table.sql`). Never edit a change that has run
+on an environment; add a new file. Deployed, the CI `database_*` job runs the changelog before the deploy; the app
+itself has no Liquibase. Locally and in integration tests the app runs it on startup.
+
+## Tests
+
+| Kind | Name | Runs with |
+|---|---|---|
+| Unit | `*Test` | plain JUnit + Mockito |
+| Integration | `*IT`, annotated `@IntegrationTest` from `libs/test-support` | the whole app, Postgres in Testcontainers (Docker), schema from Liquibase |
+| Architecture | `ArchitectureTest`, extends `AbstractArchitectureTest` from `libs/test-support` | ArchUnit rules on the compiled classes |
+
+Both run in `./gradlew test` and count towards coverage. A service needs `testImplementation project(':libs:test-support')`,
+`src/test/resources/application-test.yml` (turns on Liquibase) and `database/local-init.sql` (creates its schema).
+
+Test methods are named `method_whenCondition_thenResult`, e.g. `health_whenDatabaseIsUp_thenReportsUp`.
 
 ## Add a service
 

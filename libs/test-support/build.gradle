@@ -1,0 +1,18 @@
+// Shared test setup: @IntegrationTest (Postgres in Testcontainers) and AbstractArchitectureTest (ArchUnit rules).
+// Use as: testImplementation project(':libs:test-support')
+plugins {
+  id 'tarvik.java-library'
+}
+
+dependencies {
+  api 'org.springframework.boot:spring-boot-starter-test'
+  // MockMvc in every @IntegrationTest, so all of a service's integration tests share one Spring context.
+  api 'org.springframework.boot:spring-boot-starter-webmvc-test'
+  api 'org.springframework.boot:spring-boot-testcontainers'
+  api 'org.testcontainers:testcontainers-junit-jupiter'
+  api 'org.testcontainers:testcontainers-postgresql'
+  api libs.archunit
+
+  // Fixture controllers for the OpenAPI rules of AbstractArchitectureTest.
+  testImplementation libs.springdoc.webmvc.ui
+}

@@ -3,6 +3,24 @@
 spring:
   application:
     name: permits
+  datasource:
+    url: jdbc:postgresql://${DB_URL:localhost}:${DB_PORT:5432}/${DB_NAME:permits_service}
+    username: ${DB_WRITER_USERNAME:permits_service_user}
+    password: ${DB_PASSWORD_WRITER}
+    hikari:
+      schema: ${DB_SCHEMA:permits_service}
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Liquibase owns the schema; Hibernate only checks that the entities match it.
+      ddl-auto: validate
+  liquibase:
+    # Deployed: CI runs the changelog before the deploy. The local and test profiles turn this on.
+    enabled: false
+    # database/changelog.xml, put on the classpath by build.gradle for bootRun and tests.
+    change-log: classpath:changelog.xml
+    default-schema: ${DB_SCHEMA:permits_service}
 
 management:
   endpoints:
