@@ -1,0 +1,20 @@
+# Every ${ENV_NAME:default} below can be set from GitLab CI/CD variables; without one the default applies.
+# A placeholder without a default (${ENV_NAME}) is a secret: deploys fail until CI sets it.
+spring:
+  application:
+    name: permits
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      # /actuator/health/liveness and /readiness for the Kubernetes probes in manifests/deployment.yaml.
+      probes:
+        enabled: true
+
+logging:
+  level:
+    ee.ttja.mtr: ${LOGGING_LEVEL_APP:INFO}

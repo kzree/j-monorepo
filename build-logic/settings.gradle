@@ -1,0 +1,13 @@
+dependencyResolutionManagement {
+  repositories {
+    maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }
+    gradlePluginPortal()
+  }
+  versionCatalogs {
+    libs {
+      from(files('../gradle/libs.versions.toml'))
+    }
+  }
+}
+
+rootProject.name = 'build-logic'

@@ -1,0 +1,156 @@
+// Base rules for every project in the repo: Java 25, Spring Boot BOM, Lombok, tests, checkstyle, spotbugs, jacoco.
+import com.github.spotbugs.snom.Confidence
+import com.github.spotbugs.snom.Effort
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+plugins {
+  id 'java'
+  id 'checkstyle'
+  id 'jacoco'
+  id 'com.github.spotbugs'
+  id 'io.spring.dependency-management'
+}
+
+def catalog = versionCatalogs.named('libs')
+def catalogVersion = { String name -> catalog.findVersion(name).get().requiredVersion }
+
+group = 'ee.ttja.mtr'
+version = resolveVersion(project.name)
+
+java {
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(25)
+  }
+}
+
+dependencyManagement {
+  imports {
+    mavenBom SpringBootPlugin.BOM_COORDINATES
+  }
+}
+
+configurations {
+  compileOnly {
+    extendsFrom annotationProcessor
+  }
+  mockitoAgent
+}
+
+dependencies {
+  compileOnly 'org.projectlombok:lombok'
+  annotationProcessor 'org.projectlombok:lombok'
+
+  testImplementation 'org.springframework.boot:spring-boot-starter-test'
+  testCompileOnly 'org.projectlombok:lombok'
+  testAnnotationProcessor 'org.projectlombok:lombok'
+  testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+  mockitoAgent('org.mockito:mockito-core') { transitive = false }
+}
+
+tasks.named('test', Test) {
+  useJUnitPlatform()
+  jvmArgs "-javaagent:${configurations.mockitoAgent.asPath}", '-Xshare:off'
+  maxHeapSize = '1g'
+  finalizedBy tasks.named('jacocoTestReport')
+}
+
+checkstyle {
+  toolVersion = catalogVersion('checkstyle')
+  configFile = rootProject.file('config/checkstyle/checkstyle.xml')
+  sourceSets = [sourceSets.main]
+}
+
+spotbugs {
+  toolVersion = catalogVersion('spotbugs')
+  effort = Effort.valueOf('MAX')
+  reportLevel = Confidence.valueOf('LOW')
+  excludeFilter = rootProject.file('config/spotbugs/spotbugs-exclude.xml')
+}
+
+tasks.named('spotbugsTest') {
+  enabled = false
+}
+
+tasks.named('spotbugsMain') {
+  reports {
+    xml {
+      required = true
+    }
+    html {
+      required = true
+    }
+  }
+}
+
+jacoco {
+  toolVersion = catalogVersion('jacoco')
+}
+
+// Generated and bootstrap classes do not count towards coverage.
+def coverageExcludes = ['**/*MapperImpl.class', '**/*Application.class']
+
+tasks.named('jacocoTestReport', JacocoReport) {
+  dependsOn tasks.named('test')
+  classDirectories.setFrom(sourceSets.main.output.classesDirs.collect { fileTree(dir: it, excludes: coverageExcludes) })
+  reports {
+    xml.required = true
+    html.required = true
+  }
+}
+
+tasks.named('jacocoTestCoverageVerification', JacocoCoverageVerification) {
+  classDirectories.setFrom(sourceSets.main.output.classesDirs.collect { fileTree(dir: it, excludes: coverageExcludes) })
+
+  violationRules {
+    rule {
+      element = 'BUNDLE'
+      limit {
+        counter = 'LINE'
+        value = 'COVEREDRATIO'
+        minimum = 0.8
+      }
+      limit {
+        counter = 'BRANCH'
+        value = 'COVEREDRATIO'
+        minimum = 0.8
+      }
+    }
+
+    rule {
+      element = 'CLASS'
+      includes = ['*Service']
+      limit {
+        counter = 'LINE'
+        value = 'COVEREDRATIO'
+        minimum = 0.8
+      }
+      limit {
+        counter = 'BRANCH'
+        value = 'COVEREDRATIO'
+        minimum = 0.8
+      }
+    }
+  }
+}
+
+tasks.named('check') {
+  finalizedBy tasks.named('jacocoTestCoverageVerification')
+}
+
+// One repo, many deployables: release tags are prefixed with the project name, e.g. permits@1.2.0.
+// A tag for another project falls back to the commit SHA, like an untagged CI build.
+static String resolveVersion(String projectName) {
+  def tag = System.getenv('CI_COMMIT_TAG')
+  def prefix = "${projectName}@"
+  if (tag?.startsWith(prefix)) {
+    return tag.substring(prefix.length())
+  }
+
+  def sha = System.getenv('CI_COMMIT_SHA')
+  if (sha) {
+    return sha
+  }
+
+  return "UNTAGGED-${java.time.LocalDate.now()}"
+}

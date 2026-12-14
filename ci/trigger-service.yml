@@ -1,0 +1,33 @@
+# Root pipeline: starts services/<name>/.gitlab-ci.yml as a child pipeline when the service, a lib it uses or the
+# shared build setup changed, and on the service's release tag <name>@<version>.
+spec:
+  inputs:
+    name:
+      description: 'Folder under services/, e.g. permits.'
+    lib_paths:
+      type: array
+      default: ['libs/.none']
+      description: 'Change paths of every lib the service uses, e.g. [libs/common/**/*]. Checked by ./gradlew verifyCiLibs.'
+---
+'$[[ inputs.name ]]':
+  stage: projects
+  needs: []
+  trigger:
+    include: services/$[[ inputs.name ]]/.gitlab-ci.yml
+    # The trigger job gets the child pipeline's exact status.
+    strategy: mirror
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^$[[ inputs.name ]]@/
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - services/$[[ inputs.name ]]/**/*
+        - build-logic/**/*
+        - gradle/**/*
+        - config/**/*
+        - ci/**/*
+        - .gitlab-ci.yml
+        - settings.gradle
+        - build.gradle
+        - gradle.properties
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: $[[ inputs.lib_paths ]]

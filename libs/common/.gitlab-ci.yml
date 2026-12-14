@@ -1,0 +1,4 @@
+include:
+  - local: 'ci/lib.yml'
+    inputs:
+      name: common

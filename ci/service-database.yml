@@ -1,0 +1,57 @@
+# Liquibase jobs for a service with a database. Included by services/<name>/.gitlab-ci.yml next to ci/service.yml,
+# with the same name.
+# Runs services/<name>/database/changelog.xml (override with CHANGELOG_FILE) against the environment's DB_* variables.
+# The service's deploy jobs wait for these when they exist.
+spec:
+  inputs:
+    name:
+      description: 'Folder under services/, same as for ci/service.yml.'
+---
+.database:
+  stage: database
+  extends: [.liquibase, .service]
+  tags: [tarned]
+  needs: [package]
+  before_script:
+    - cd $SERVICE_DIR
+    # The Liquibase template has no defaults for these, unlike application.yml.
+    - |
+      for name in DB_URL DB_NAME DB_SCHEMA DB_DEPLOY_USERNAME DB_PASSWORD_DEPLOY; do
+        if [ -z "$(printenv "$name")" ]; then
+          echo "Missing CI/CD variable $name for the database job"
+          exit 1
+        fi
+      done
+    - !reference [.liquibase, before_script]
+  variables:
+    LB_COMMAND: 'liquibase update'
+    DB_PASSWORD: '${DB_PASSWORD_DEPLOY}'
+    DB_USERNAME: '${DB_DEPLOY_USERNAME}'
+
+database_dev:
+  extends: .database
+  environment:
+    name: '$[[ inputs.name ]]-service/dev'
+    action: prepare
+  rules: !reference [.rules, main]
+
+database_test:
+  extends: .database
+  environment:
+    name: '$[[ inputs.name ]]-service/test'
+    action: prepare
+  rules: !reference [.rules, tag_manual]
+
+database_prelive:
+  extends: .database
+  environment:
+    name: '$[[ inputs.name ]]-service/prelive'
+    action: prepare
+  rules: !reference [.rules, tag_manual]
+
+database_live:
+  extends: .database
+  environment:
+    name: '$[[ inputs.name ]]-service/live'
+    action: prepare
+  rules: !reference [.rules, tag_manual]

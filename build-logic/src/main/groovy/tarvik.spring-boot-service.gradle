@@ -1,0 +1,24 @@
+// Deployable Spring Boot service under services/. Builds build/libs/app.jar for the Dockerfile.
+plugins {
+  id 'tarvik.java-conventions'
+  id 'org.springframework.boot'
+}
+
+dependencies {
+  implementation 'org.springframework.boot:spring-boot-starter-actuator'
+  developmentOnly 'org.springframework.boot:spring-boot-devtools'
+  annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+}
+
+springBoot {
+  buildInfo()
+}
+
+tasks.named('bootJar') {
+  archiveFileName = "app.${archiveExtension.get()}"
+}
+
+// The plain jar is not deployed; skipping it keeps app.jar the only jar in build/libs.
+tasks.named('jar') {
+  enabled = false
+}

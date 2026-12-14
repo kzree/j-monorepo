@@ -1,0 +1,45 @@
+# Editor configuration, see https://editorconfig.org
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_size = 2
+indent_style = space
+insert_final_newline = true
+max_line_length = 160
+tab_width = 2
+trim_trailing_whitespace = true
+ij_continuation_indent_size = 2
+ij_formatter_off_tag = @formatter:off
+ij_formatter_on_tag = @formatter:on
+ij_formatter_tags_enabled = true
+
+[*.java]
+ij_java_align_multiline_binary_operation = true
+ij_java_align_multiline_chained_methods = true
+ij_java_align_multiline_parenthesized_expression = true
+ij_java_align_multiline_ternary_operation = true
+ij_java_binary_operation_sign_on_next_line = true
+ij_java_class_count_to_use_import_on_demand = 200
+ij_java_do_while_brace_force = always
+ij_java_else_on_new_line = false
+ij_java_for_brace_force = always
+ij_java_if_brace_force = always
+ij_java_imports_layout = $*, |, *, |, java.**, javax.**
+ij_java_keep_simple_blocks_in_one_line = false
+ij_java_keep_simple_classes_in_one_line = false
+ij_java_keep_simple_lambdas_in_one_line = false
+ij_java_keep_simple_methods_in_one_line = false
+ij_java_layout_static_imports_separately = true
+ij_java_method_call_chain_wrap = on_every_item
+ij_java_names_count_to_use_import_on_demand = 200
+ij_java_ternary_operation_signs_on_next_line = true
+ij_java_ternary_operation_wrap = on_every_item
+ij_java_use_single_class_imports = true
+ij_java_while_brace_force = always
+ij_java_wrap_first_method_in_call_chain = false
+
+[*.md]
+max_line_length = off
+trim_trailing_whitespace = false

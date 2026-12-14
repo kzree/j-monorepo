@@ -1,0 +1,19 @@
+# Gradle job setup, shared by the root pipeline and every project's child pipeline.
+
+default:
+  artifacts:
+    expire_in: 1 week
+
+.gradle:
+  image: harbor.sise.envir.ee/dockerhub/bellsoft/liberica-openjdk-alpine:25
+  tags: [performance]
+  variables:
+    GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle-home
+  cache:
+    key:
+      files:
+        - gradle/wrapper/gradle-wrapper.properties
+        - gradle/libs.versions.toml
+    paths:
+      - .gradle-home/caches/
+      - .gradle-home/wrapper/
