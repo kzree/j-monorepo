@@ -11,7 +11,7 @@
 spec:
   inputs:
     name:
-      description: 'Folder under services/, e.g. permits. Image, deployment and Sonar project are named <name>-service.'
+      description: 'Folder under services/, e.g. register. Image, deployment and Sonar project are named <name>-service.'
 ---
 stages:
   - check_release

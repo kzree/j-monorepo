@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <pre>
  * class ArchitectureTest extends AbstractArchitectureTest {
  *   ArchitectureTest() {
- *     super(PermitsApplication.class);
+ *     super(RegisterServiceApplication.class);
  *   }
  * }
  * </pre>

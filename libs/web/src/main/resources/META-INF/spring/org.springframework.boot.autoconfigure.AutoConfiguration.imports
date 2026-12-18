@@ -1,0 +1,3 @@
+ee.ttja.mtr.web.error.ErrorHandlingAutoConfiguration
+ee.ttja.mtr.web.logging.RequestLoggingAutoConfiguration
+ee.ttja.mtr.web.openapi.OpenApiAutoConfiguration

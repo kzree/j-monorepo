@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Runs every file in changes/, in file name order. Name them <yyyy.MM.dd.HH.mm>-<what>.sql, e.g.
+  2026.12.10.14.00-create_example_table.sql, written as Liquibase formatted SQL: the first line is the
+  "liquibase formatted sql" header comment, followed by a "changeset author:file-name" comment and the SQL.
+  See https://docs.liquibase.com/concepts/changelogs/sql-format.html
+
+  Never edit a change that has run on an environment; add a new file instead.
+-->
+<databaseChangeLog
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <includeAll path="changes/" relativeToChangelogFile="true" endsWithFilter=".sql" errorIfMissingOrEmpty="false"/>
+
+</databaseChangeLog>

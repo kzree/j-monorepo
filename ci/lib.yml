@@ -2,7 +2,7 @@
 spec:
   inputs:
     name:
-      description: 'Folder under libs/, e.g. common. Sonar project key is <name>-lib.'
+      description: 'Folder under libs/, e.g. web. Sonar project key is <name>-lib.'
 ---
 stages:
   - check_release
